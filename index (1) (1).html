@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MC Call</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef2f7;--card:#fff;--ink:#14213d;--soft:#64708a;--go:#1fa35b;--stop:#e5484d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1528;--card:#18233d;--ink:#f1f4fb;--soft:#96a2bd}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100dvh;max-width:460px;margin:auto;overflow:hidden;position:relative}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+button:active{transform:scale(.95)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 20px);background:var(--bg);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.off{transform:translateY(100%);opacity:0;pointer-events:none}
+h1{font-size:34px;font-weight:800;margin-bottom:18px}
+#list{flex:1;overflow:auto;list-style:none}
+li{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:12px;margin-bottom:10px}
+li b{flex:1;font-size:18px;overflow:hidden;text-overflow:ellipsis}
+canvas{border-radius:22%;image-rendering:pixelated;width:52px;height:52px}
+.round{width:52px;height:52px;border-radius:50%;background:var(--go);color:#fff;display:grid;place-items:center}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.add{display:flex;gap:8px;margin-top:10px}
+input{flex:1;min-width:0;font:inherit;padding:14px 16px;border-radius:16px;border:2px solid transparent;background:var(--card);color:var(--ink)}
+input:focus{border-color:var(--go);outline:0}
+.text{padding:12px 16px;border-radius:16px;background:var(--card);font-weight:600}
+#test{margin-top:8px;color:var(--soft)}
+#call{background:linear-gradient(#1d3461,#0b1224);color:#fff;align-items:center;justify-content:space-between;text-align:center}
+#face{width:132px;height:132px;margin:40px auto 20px}
+.ring #face{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ffffff66}100%{box-shadow:0 0 0 40px #fff0}}
+#who{font-size:32px;font-weight:800}
+#state{opacity:.75;margin-top:6px;font-variant-numeric:tabular-nums}
+video{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 16px);width:110px;aspect-ratio:3/4;object-fit:cover;border-radius:18px;transform:scaleX(-1);display:none}
+.row{display:flex;gap:22px;justify-content:center}
+.ctl{display:grid;gap:8px;justify-items:center;font-size:13px;color:#fff}
+.ctl span{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;background:#ffffff26}
+.ctl.on span{background:#fff;color:#14213d}
+.ctl .red{background:var(--stop)}.ctl .green{background:var(--go)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#them{inset:0;width:100%;height:100%;transform:none;display:block;opacity:0;top:0;right:0;border-radius:0;pointer-events:none;z-index:0}#them.on{opacity:1}#call>div{position:relative;text-shadow:0 1px 6px #000}li small{display:block;font-weight:400;font-size:13px;color:var(--soft)}li.on small{color:var(--go)}li:not(.on) .round{opacity:.35}#mine{margin-bottom:12px}
+</style></head><body>
+
+<main class="screen">
+  <h1>Calls</h1>
+  <input id="mine" placeholder="Your name (max 12 letters)" maxlength="12" aria-label="Your name" style="flex:none"><ul id="list"></ul>
+  <form class="add" id="add"><input id="name" placeholder="Minecraft name" maxlength="16" aria-label="Minecraft name"><button class="text">Add</button></form>
+  <div id="net" role="status">Connecting…</div>
+</main>
+
+<section class="screen off" id="call">
+  <video id="them" autoplay playsinline></video><video id="me" autoplay muted playsinline></video>
+  <div><canvas id="face"></canvas><div id="who"></div><div id="state" role="status"></div></div>
+  <div class="row" id="incoming">
+    <button class="ctl" id="decline"><span class="red"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Decline</button>
+    <button class="ctl" id="answer"><span class="green"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></span>Answer</button>
+  </div>
+  <div class="row" id="active">
+    <button class="ctl" id="mute"><span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>Mute</button>
+    <button class="ctl" id="cam"><span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg></span>Camera</button>
+    <button class="ctl" id="end"><span class="red"><svg viewBox="0 0 24 24"><path d="M3 14c5-5 13-5 18 0l-2 3-4-1.500v-3a12 12 0 00-6 0v3L5 17z"/></svg></span>End</button>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),enc=new TextEncoder(),dec=new TextDecoder();
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let friends=load('friends',[]),mine=load('me',''),me='',pair,pub,net,cur=null;
+const keys={},pubs={},seen={};
+const online=id=>Date.now()-(seen[id]||0)<50000;
+// the mod reads the caller's name out of this id
+function myId(n){const h=[...n.padEnd(12,'\0')].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+  return '77656270-'+h.slice(0,4)+'-'+h.slice(4,8)+'-'+h.slice(8,12)+'-'+h.slice(12)}
+function head(c,name){
+  c.width=c.height=8;const g=c.getContext('2d');let h=[...name].reduce((a,x)=>(a*31+x.charCodeAt(0))>>>0,7);
+  const r=(col,x,y,w,t)=>{g.fillStyle=col;g.fillRect(x,y,w,t)};
+  r(['#f1c27d','#c68642','#8d5524','#ffdbac'][h%4],0,0,8,8);const hair=`hsl(${h%360} 45% 28%)`;
+  r(hair,0,0,8,2);r(hair,0,2,1,2);r(hair,7,2,1,2);for(const x of[1,5]){r('#fff',x,4,2,1);r('#345',x+(x<4),4,1,1)}r('#0005',3,6,2,1);
+}
+function render(){
+  $('list').replaceChildren(...friends.map(f=>{
+    const li=document.createElement('li'),c=document.createElement('canvas'),b=document.createElement('b'),t=document.createElement('small'),btn=document.createElement('button');
+    head(c,f.name);li.className=online(f.id)?'on':'';b.textContent=f.name;t.textContent=online(f.id)?'Online':'Offline';b.append(t);
+    btn.className='round';btn.setAttribute('aria-label','Call '+f.name);btn.innerHTML=$('answer').querySelector('svg').outerHTML;
+    btn.onclick=()=>call(f);li.append(c,b,btn);return li}));
+}
+const pubTo=(to,m)=>net.publish('pvphone1/'+to,m);
+const hello=(to,reply)=>pubTo(to,`H|${me}|${pub}|${reply}`);
+async function send(to,type,data=''){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(me+'>'+to)},keys[to],enc.encode(type+'\x01'+data)));
+  pubTo(to,`E|${me}|${b64([...iv,...ct])}`);
+}
+async function receive(msg){
+  const [kind,from,body,flag]=msg.split('|');
+  if(!friends.some(f=>f.id===from))return;
+  if(kind==='H'){
+    if(pubs[from]!==body){
+      const k=await crypto.subtle.importKey('spki',unb(body),{name:'ECDH',namedCurve:'P-256'},false,[]);
+      const bits=await crypto.subtle.deriveBits({name:'ECDH',public:k},pair.privateKey,256);
+      keys[from]=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',bits),'AES-GCM',false,['encrypt','decrypt']);
+      pubs[from]=body;
+    }
+    seen[from]=Date.now();if(flag==='0')hello(from,1);render();return;
+  }
+  if(!keys[from])return;
+  const raw=unb(body);
+  const text=dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12),additionalData:enc.encode(from+'>'+me)},keys[from],raw.slice(12)));
+  const [type,data]=text.split('\x01');
+  if(type==='OFFLINE'){delete seen[from];render()}
+  if(!cur||cur.id!==from)return;
+  if((type==='ANSWER')&&!cur.peer)host();
+  if(type==='HANGUP'||type==='OFFLINE')finish(data==='busy'?'Error 3: their game says they are already in a call':type==='OFFLINE'?'Error 4: they went offline':'Error 5: their game ended the call');
+}
+async function call(f){
+  if(cur)return;
+  if(!online(f.id)){$('net').textContent=f.name+' is offline';return}
+  const c=cur={id:f.id};
+  head($('face'),f.name);$('who').textContent=f.name;$('state').textContent='Calling…';
+  $('incoming').hidden=true;$('active').hidden=false;$('call').classList.remove('off');$('call').classList.add('ring');
+  try{
+    const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(cur!==c)return mic.getTracks().forEach(t=>t.stop());
+    const cv=document.createElement('canvas');cv.width=cv.height=16;const x=cv.getContext('2d');
+    c.draw=setInterval(()=>x.fillRect(0,0,16,16),200);
+    c.blank=cv.captureStream(5).getVideoTracks()[0];
+    c.stream=new MediaStream([...mic.getTracks(),c.blank]);
+    send(f.id,'CALL');c.timeout=setTimeout(()=>hang('No answer'),45000);
+  }catch(e){finish(!isSecureContext?'Error 1: open the site with an https link, not as a file':'Error 2: microphone or sound problem ('+e.name+')')}
+}
+function host(){
+  const c=cur;if(!c.stream)return;
+  clearTimeout(c.timeout);
+  const room='ph'+crypto.randomUUID().replaceAll('-','');
+  c.peer=new Peer(room,{config:{iceTransportPolicy:'relay',iceServers:[{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'8803335b44fb5bd3228b4574',credential:'vyNLMsvRsh9vs0NI'}]}});
+  c.peer.on('open',()=>send(c.id,'VOICE',room));
+  c.peer.on('call',m=>{c.media=m;m.answer(c.stream);m.on('stream',r=>{
+    $('them').srcObject=r;$('them').play().catch(()=>{});$('call').classList.remove('ring');
+    let s=0;clearInterval(c.clock);c.clock=setInterval(()=>{$('state').textContent=`${Math.floor(s/60)}:${String(s++%60).padStart(2,'0')}`;$('them').classList.toggle('on',$('them').videoWidth>16)},1000)})});
+  c.peer.on('error',e=>$('state').textContent='Connection problem: '+e.type);
+  $('state').textContent='Connecting…';
+}
+function finish(why){
+  const c=cur;if(!c)return;cur=null;
+  clearTimeout(c.timeout);clearInterval(c.clock);clearInterval(c.draw);
+  c.stream?.getTracks().forEach(t=>t.stop());c.cam?.stop();c.peer?.destroy();
+  $('them').srcObject=null;$('them').classList.remove('on');$('me').style.display='none';
+  $('cam').classList.remove('on');$('mute').classList.remove('on');$('state').textContent=why;
+  $('call').classList.remove('ring');
+}
+function hang(why){if(cur&&keys[cur.id])send(cur.id,'HANGUP');finish(why)}
+$('end').onclick=()=>cur?hang('Call ended'):$('call').classList.add('off');
+$('mute').onclick=()=>{const t=cur?.stream?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('mute').classList.toggle('on',!t.enabled)}};
+async function swap(track){
+  const c=cur;c.stream.getVideoTracks().forEach(t=>c.stream.removeTrack(t));c.stream.addTrack(track);
+  await c.media?.peerConnection?.getSenders().find(s=>s.track?.kind==='video')?.replaceTrack(track);
+}
+$('cam').onclick=async()=>{
+  const c=cur;if(!c?.stream)return;
+  if(c.cam){c.cam.stop();c.cam=null;$('me').style.display='none';$('cam').classList.remove('on');return swap(c.blank)}
+  try{
+    const t=(await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240,frameRate:15}})).getVideoTracks()[0];
+    if(cur!==c||c.cam)return t.stop();
+    c.cam=t;await swap(t);$('me').srcObject=new MediaStream([t]);$('me').style.display='block';$('cam').classList.add('on');
+  }catch(e){$('state').textContent='Camera blocked'}
+};
+const ping=()=>{if(net?.connected&&me)friends.forEach(f=>hello(f.id,0));render()};
+$('add').onsubmit=async e=>{
+  e.preventDefault();const n=$('name').value.trim();if(!/^\w{3,16}$/.test(n))return;
+  try{
+    const p=(await(await fetch('https://playerdb.co/api/player/minecraft/'+n)).json()).data.player;
+    if(!friends.some(f=>f.id===p.id)){friends.push({id:p.id,name:p.username});save('friends',friends)}
+    $('name').value='';ping();
+  }catch(err){$('net').textContent='Could not find that player'}
+};
+async function start(){
+  if(!mine){$('net').textContent='Type your name at the top to go online';return}
+  me=myId(mine);
+  pair=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);
+  pub=b64(await crypto.subtle.exportKey('spki',pair.publicKey));
+  net=mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
+  net.on('connect',()=>{net.subscribe('pvphone1/'+me,ping);$('net').textContent='Ready'});
+  net.on('close',()=>$('net').textContent='Reconnecting…');
+  net.on('message',(t,m)=>receive(m.toString()).catch(console.error));
+  setInterval(ping,20000);
+}
+$('mine').value=mine;
+$('mine').onchange=()=>{const n=$('mine').value.replace(/[^\w]/g,'').slice(0,12);if(n){save('me',n);location.reload()}};
+render();start();
+</script></body></html>
